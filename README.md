@@ -3,7 +3,7 @@
 A bug-bounty engine that runs a programme from brief to submission-ready report,
 and is deliberately independent of both the model and the harness driving it.
 
-**Status: v0.1 — the deterministic pipeline and the agent tier are built; the browser
+**Status: v0.1 - the deterministic pipeline and the agent tier are built; the browser
  transport and any live validation are not.** 527 tests, ruff and
 mypy clean, vendored core verified unmodified. Nothing runs without an attested
 scope; every finding carries evidence that resolves in the request ledger; and a
@@ -15,13 +15,13 @@ phase cannot claim completion while coverage cells are open.
 
 > **Capability lives in the CLI, never in the harness.**
 
-Everything that must be true — scope enforcement, rate limits, the audit chain,
-evidence binding, coverage accounting, cost control — lives in deterministic
+Everything that must be true - scope enforcement, rate limits, the audit chain,
+evidence binding, coverage accounting, cost control - lives in deterministic
 Python. A model or a harness can only *ask* Vayavya to act; Vayavya decides, acts,
 and records. That is what makes both of these true at the same time:
 
 - you can run a phase with any model: DeepSeek, GLM, Qwen, Kimi, Grok, Claude,
-  Gemini, or a local Ollama model — a config entry, not a code change;
+  Gemini, or a local Ollama model - a config entry, not a code change;
 - you can run a phase through any harness: Claude Code, Codex, DSH, Gemini CLI,
   Hermes, Ohmypi, Aider, Goose, Crush, or a custom command template.
 
@@ -32,9 +32,9 @@ thing you switched.
 
 | Backend | What happens | Governance |
 |---|---|---|
-| `api` | Vayavya's own loop calls any OpenAI-compatible / Anthropic / Gemini endpoint and executes every tool call itself | **Tier A** — every call scope-checked, rate-limited, audited |
-| `harness` | an external agent CLI is spawned with the phase prompt; it uses its own tools | **Tier B** — the argv and exit code are audited, only its artifacts are verifiable |
-| `mcp` | `vayavya mcp serve` exposes the governed tool set over MCP; the harness plans, Vayavya executes | **Tier A** — an MCP-capable harness gets governed tools |
+| `api` | Vayavya's own loop calls any OpenAI-compatible / Anthropic / Gemini endpoint and executes every tool call itself | **Tier A** - every call scope-checked, rate-limited, audited |
+| `harness` | an external agent CLI is spawned with the phase prompt; it uses its own tools | **Tier B** - the argv and exit code are audited, only its artifacts are verifiable |
+| `mcp` | `vayavya mcp serve` exposes the governed tool set over MCP; the harness plans, Vayavya executes | **Tier A** - an MCP-capable harness gets governed tools |
 | `manual` | the phase prompt is written to the workspace for a human to run anywhere | artifacts + validation only |
 
 `backend: auto` prefers an installed harness, then a funded provider, then manual.
@@ -68,7 +68,7 @@ vayavya audit run <id> --root campaigns              # vetoes unsupported claims
 Each step writes to the campaign workspace (`.vayavya/campaigns/<id>/`): frozen
 `program.yaml` and `scope.yaml`, `state.json`, a SQLite coverage ledger at
 `state/ledger.db`, request and process logs under `raw/` and `logs/`, and the
-audit report at `state/audit.json`. The workspace is the campaign's memory — a
+audit report at `state/audit.json`. The workspace is the campaign's memory - a
 model's context window is only a cache.
 
 ## What the engine refuses to do
@@ -113,7 +113,7 @@ programme brief -> program/  (parse, scope, attestation)
 
 `core/` is a vendored copy of the `hackbot` kernel. Each module there encodes an
 invariant discovered by a real failure, and `scripts/vendor_core.py --check` fails
-the build if the copies drift — including the ported tests, after a same-named
+the build if the copies drift - including the ported tests, after a same-named
 local test silently replaced the audit-log regression suite.
 
 ## Web console
@@ -126,9 +126,9 @@ binds `127.0.0.1` by default and takes an optional bearer token.
 ## Reporting
 
 `reporting/` scores CVSS v3.1 from the specification equations (verified against
-six published vectors), gates findings through triage — programme class
+six published vectors), gates findings through triage - programme class
 exclusions, evidence, submission floor, CVSS/severity consistency, dedupe by
-fingerprint — and renders a submission whose structure is machine-validated:
+fingerprint - and renders a submission whose structure is machine-validated:
 bare uppercase severity, matching CVSS band, numbered reproduction, resolving
 evidence.
 
@@ -163,9 +163,9 @@ macOS paths) and name/directory drift.
 
 This is a tool for security testing you are **authorised** to perform: programmes you
 are enrolled in, engagements with a signed scope, systems you own. The engine
-enforces that in code — no network action runs without an attested scope, rate
+enforces that in code - no network action runs without an attested scope, rate
 limits come from the programme brief, and out-of-scope discoveries are recorded
-rather than contacted — but those controls protect the target, they do not authorise
+rather than contacted - but those controls protect the target, they do not authorise
 you. See [SECURITY.md](SECURITY.md).
 
 ## Testing
@@ -180,7 +180,7 @@ pull request and a green laptop cannot mean different things.
 
 ## Licence
 
-All rights reserved by default — see [LICENSE](LICENSE), which also explains how to
+All rights reserved by default - see [LICENSE](LICENSE), which also explains how to
 switch to MIT if you publish this publicly. [NOTICE.md](NOTICE.md) records the
 third-party material and its terms.
 
@@ -192,7 +192,7 @@ recorded in [NOTICE.md](NOTICE.md). The upstream repository is not redistributed
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). The vendored core, the upstream prompt corpus and the
+MIT - see [LICENSE](LICENSE). The vendored core, the upstream prompt corpus and the
 Third-party technique material is credited in [NOTICE.md](NOTICE.md).
 
 ## Authorised use only
