@@ -4,7 +4,7 @@
 
 Vayavya is a tool for **authorised** security testing: bug-bounty programmes you are
 enrolled in, penetration tests you have a signed scope for, and systems you own.
-It enforces that boundary in code — no network action runs without an attested
+It enforces that boundary in code - no network action runs without an attested
 scope, rate limits come from the programme brief, and out-of-scope discoveries are
 recorded rather than contacted. Those controls protect the target; they do not
 authorise you.
@@ -23,8 +23,8 @@ credential, then open an issue or contact the maintainer.
 
 ## Reporting a vulnerability in Vayavya itself
 
-If you find a security defect in this code — a scope-escape, a sandbox bypass, an
-audit-log weakness — please report it privately rather than in a public issue:
+If you find a security defect in this code - a scope-escape, a sandbox bypass, an
+audit-log weakness - please report it privately rather than in a public issue:
 
 1. Open a GitHub security advisory on this repository ("Report a vulnerability"), or
 2. Email the maintainer address listed in the repository profile.
