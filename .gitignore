@@ -1,0 +1,27 @@
+# Runtime state — campaigns, audit logs, evidence, the findings database.
+.vayavya/
+# Local configuration may contain credentials.
+vayavya.yaml
+# Reference material is large and read-only; kept out of version control.
+reference/upstream/
+# Lab instances and their session cookies.
+lab/state/
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.pytest-tmp/
+*.egg-info/
+dist/
+build/
+# Media and transcripts produced by the methodology compiler.
+methodology/transcripts/
+methodology/frames/
+
+# Local scratch
+.tmp/
+.pytest-tmp/
+

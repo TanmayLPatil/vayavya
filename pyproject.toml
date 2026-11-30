@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vayavya"
+version = "0.1.0"
+description = "Harness-agnostic, LLM-agnostic bug bounty engine: from programme brief to submission-ready report"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Vayavya" }]
+
+dependencies = [
+  "httpx>=0.27",
+  "pyyaml>=6.0",
+  "typer>=0.12",
+  "rich>=13.0",
+  "websockets>=12.0",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.6", "mypy>=1.10", "httpx>=0.27"]
+ingest = ["pypdf>=4.0", "openpyxl>=3.1"]
+asr = ["faster-whisper>=1.0"]
+
+[project.scripts]
+vayavya = "vayavya.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vayavya"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = [
+  ".venv",
+  ".pytest_cache",
+  "reference",
+  "lab",
+]
+
+[tool.ruff.lint]
+# Deliberately narrow, same reasoning as the upstream project: rules that catch
+# defects rather than rules that impose a house style. A security tool whose lint
+# output is hundreds of cosmetic warnings teaches its maintainers to ignore it.
+select = [
+  "F",    # undefined names, unused imports, shadowing
+  "E9",   # syntax/runtime errors
+  "B904", # raise chaining
+  "B013", # redundant tuple in an exception handler
+  "S105", # hard-coded secret-looking string
+  "S501", # TLS verification disabled
+  "S310", # urlopen with a non-http scheme
+]
+ignore = [
+  "B008", # call in a default argument — how Typer/FastAPI declare options
+  "S101", # assert — invariants, never security decisions
+  "S110", # try/except/pass — deliberate in parsers
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S310"]
+
+[tool.mypy]
+python_version = "3.10"
+mypy_path = "src"
+files = ["src/vayavya"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = false
+check_untyped_defs = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+# sys-level capture, not fd-level: pytest's fd capture dups the real stdout/stderr
+# handles, and on Windows a child process created by asyncio inherits them. A test
+# that spawns a scanner then hangs waiting for capture EOF, which is exactly how a
+# green suite hid a deadlock until the process runner existed.
+addopts = "-p no:cacheprovider --capture=sys"
+filterwarnings = [
+  "ignore::DeprecationWarning",
+]
