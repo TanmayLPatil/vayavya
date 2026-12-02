@@ -21,12 +21,21 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
 MAX_TEXT_BYTES = 2 * 1024 * 1024
+
+#: Anchored paths that `Path.is_absolute()` misses on the wrong platform.
+#:
+#: `C:/Windows/...` is absolute on Windows and a relative path on Linux, so a
+#: containment check alone let it through there; `/etc/passwd` is the mirror case.
+#: A model's output does not know which platform it is running on, so the check
+#: must be platform-independent rather than trusting `is_absolute`.
+_WINDOWS_ANCHORED = re.compile(r"(?i)^(?:[a-z]:[\\/]|[\\/]{2}[^\\/]|[\\/])")
 
 
 class WorkspaceError(Exception):
@@ -65,7 +74,7 @@ class Workspace:
         if not relative or not str(relative).strip():
             raise WorkspaceError("empty path")
         candidate = Path(relative)
-        if candidate.is_absolute():
+        if candidate.is_absolute() or _WINDOWS_ANCHORED.match(str(relative)):
             raise WorkspaceError(f"absolute paths are not allowed: {relative}")
         target = (self.root / candidate).resolve()
         if target != self.root and self.root not in target.parents:

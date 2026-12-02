@@ -75,3 +75,19 @@ def test_missing_artifact_reports_clearly(tmp_path):
     workspace = Workspace(tmp_path / "ws")
     with pytest.raises(WorkspaceError):
         workspace.read_text("raw/nope.json")
+
+@pytest.mark.parametrize(
+    "candidate",
+    ["C:/Windows/System32/drivers/etc/hosts", r"C:\Windows", r"\\server\share\x", "/etc/passwd"],
+)
+def test_absolute_paths_are_refused_on_every_platform(tmp_path, candidate):
+    """Regression: `Path.is_absolute()` is platform-specific.
+
+    `C:/Windows/...` is absolute on Windows but a relative path on Linux, so a
+    containment check alone accepted it there; `/etc/passwd` was rejected on Linux
+    only because `is_absolute()` happened to be true. A model does not know which
+    platform it runs on, so the refusal must not either.
+    """
+    workspace = Workspace(tmp_path / "ws")
+    with pytest.raises(WorkspaceError):
+        workspace.resolve(candidate)

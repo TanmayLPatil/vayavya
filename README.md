@@ -3,8 +3,11 @@
 A bug-bounty engine that runs a programme from brief to submission-ready report,
 and is deliberately independent of both the model and the harness driving it.
 
+
 **Status: v0.1 - the deterministic pipeline and the agent tier are built; the browser
  transport and any live validation are not.** 527 tests, ruff and
+**Status: v0.1 — the deterministic pipeline and the agent tier are built; the browser
+transport and any live validation are not.** 531 test	s, ruff and
 mypy clean, vendored core verified unmodified. Nothing runs without an attested
 scope; every finding carries evidence that resolves in the request ledger; and a
 phase cannot claim completion while coverage cells are open.
