@@ -1079,6 +1079,70 @@ def ledger_show(
         console.print(table)
 
 
+@recon_app.command("openapi")
+def recon_openapi(
+    campaign_id: str = typer.Argument("", help="Campaign id; defaults to the newest"),
+    spec_url: str = typer.Option("", "--url", help="URL of an OpenAPI/Swagger document"),
+    spec_file: Optional[Path] = typer.Option(None, "--file", help="Local OpenAPI/Swagger file"),
+    base_url: str = typer.Option("", "--base-url", help="Target base URL (defaults to spec origin)"),
+    root: Optional[Path] = typer.Option(None, "--root"),
+    config: Optional[Path] = typer.Option(None, "--config", "-c"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Import endpoints, methods and parameter names from an OpenAPI spec."""
+    from .campaign.state import CampaignStore
+    from .capabilities.openapi import ingest_file, ingest_url
+    from .capabilities.http import Probe
+    from .capabilities.ratelimit import limiter_for
+    from .coverage.ledger import Ledger
+
+    if not spec_url and spec_file is None:
+        error_console.print("[red]give --url or --file[/red]")
+        raise typer.Exit(1)
+    settings = _settings(config)
+    store = CampaignStore(root or settings.campaigns_dir)
+    state = store.load(campaign_id) if campaign_id else store.latest()
+    if state is None:
+        error_console.print("[red]no campaigns found[/red]")
+        raise typer.Exit(1)
+    workspace = store.workspace(state.id)
+    if not workspace.exists("program.yaml"):
+        error_console.print(f"[red]{state.id} has no frozen programme[/red]")
+        raise typer.Exit(1)
+    program = load_program(workspace.path("program.yaml"))
+    scope = program.to_scope()
+    try:
+        scope.check_attestation()
+    except Exception as exc:  # noqa: BLE001
+        error_console.print(f"[red]refusing to run:[/red] {exc}")
+        raise typer.Exit(1) from None
+    ledger = Ledger(workspace, state.id)
+
+    if spec_file is not None:
+        if not spec_file.exists():
+            error_console.print(f"[red]spec file not found:[/red] {spec_file}")
+            raise typer.Exit(1)
+        added = ingest_file(ledger, spec_file, base_url=base_url)
+    else:
+        async def fetch() -> list[dict[str, Any]]:
+            async with Probe(workspace, scope=scope, limiter=limiter_for(scope)) as probe:
+                return await ingest_url(probe, ledger, spec_url, base_url=base_url)
+
+        added = asyncio.run(fetch())
+
+    ledger.write_matrix()
+    payload = {"campaign": state.id, "added": len(added), "endpoints": added}
+    if as_json:
+        _print_json(payload)
+    else:
+        console.print(f"[bold]{state.id}[/bold] — openapi")
+        console.print(f"  imported {len(added)} endpoint(s) from {spec_file or spec_url}")
+        for item in added[:20]:
+            console.print(f"  {item['method']:6} {item['path']}  params={','.join(item['params']) or '-'}")
+
+    raise typer.Exit(0 if added else 2)
+
+
 # --------------------------------------------------------------------------- #
 # sweep
 # --------------------------------------------------------------------------- #
@@ -1093,6 +1157,9 @@ def sweep_run(
         None, "--class", "-k", help="Limit to these classes (default: all with a checker)"
     ),
     limit: int = typer.Option(0, "--limit", help="Maximum cells to close (0 = all)"),
+    path_sample: Optional[list[str]] = typer.Option(
+        None, "--path-sample", help="name=value used for path-template parameters"
+    ),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Close deterministic coverage cells from real responses.
@@ -1126,6 +1193,11 @@ def sweep_run(
 
     ledger = Ledger(workspace, state.id)
     findings = FindingsStore(settings.findings_db)
+    samples: dict[str, str] = {}
+    for item in path_sample or []:
+        if "=" in item:
+            key, value = item.split("=", 1)
+            samples[key.strip()] = value
     sweep = Sweep(
         workspace,
         ledger,
@@ -1133,6 +1205,7 @@ def sweep_run(
         store=findings,
         campaign_id=state.id,
         campaign_name=program.name or state.name,
+        path_samples=samples or None,
     )
 
     state.status = "running"

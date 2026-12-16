@@ -1,0 +1,181 @@
+{
+  "target": "http://127.0.0.1:5055",
+  "report": {
+    "endpoints": 14,
+    "cells": 109,
+    "confirmed": 17,
+    "dead": 64,
+    "partial": 0,
+    "skipped": 28,
+    "blocked": 0,
+    "findings": 17,
+    "requests": 67,
+    "waited_seconds": 0.0,
+    "deterministic_pending": 0
+  },
+  "elapsed_s": 1.33,
+  "endpoints_imported": 14,
+  "findings": [
+    {
+      "title": "SQL injection via `username` on /users/v1/{username}",
+      "severity": "critical",
+      "class": "sqli",
+      "target": "http://127.0.0.1:5055/users/v1/{username}",
+      "description": "Requesting http://127.0.0.1:5055/users/v1/%27 returned a database error (sqlite)."
+    },
+    {
+      "title": "SQL injection via `username` on /users/v1/{username}",
+      "severity": "critical",
+      "class": "sqli",
+      "target": "http://127.0.0.1:5055/users/v1/{username}",
+      "description": "Requesting http://127.0.0.1:5055/users/v1/%27 returned a database error (sqlite)."
+    },
+    {
+      "title": "Debug endpoint exposes sensitive data on /users/v1/_debug",
+      "severity": "medium",
+      "class": "debugpage",
+      "target": "http://127.0.0.1:5055/users/v1/_debug",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/_debug returned 200 with password/secret/traceback fields."
+    },
+    {
+      "title": "Security headers absent on /users/v1/{username}/password",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1/{username}/password",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/name1/password returned HTTP 405 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, ref"
+    },
+    {
+      "title": "Security headers absent on /users/v1/{username}/email",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1/{username}/email",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/name1/email returned HTTP 405 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referr"
+    },
+    {
+      "title": "Security headers absent on /users/v1/{username}",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1/{username}",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/name1 returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-pol"
+    },
+    {
+      "title": "Security headers absent on /users/v1/{username}",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1/{username}",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/name1 returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-pol"
+    },
+    {
+      "title": "Security headers absent on /users/v1/register",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1/register",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/register returned HTTP 404 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-"
+    },
+    {
+      "title": "Security headers absent on /users/v1/login",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1/login",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/login returned HTTP 404 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-pol"
+    },
+    {
+      "title": "Security headers absent on /users/v1/_debug",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1/_debug",
+      "description": "A GET to http://127.0.0.1:5055/users/v1/_debug returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-po"
+    },
+    {
+      "title": "Security headers absent on /users/v1",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/users/v1",
+      "description": "A GET to http://127.0.0.1:5055/users/v1 returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy."
+    },
+    {
+      "title": "Security headers absent on /me",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/me",
+      "description": "A GET to http://127.0.0.1:5055/me returned HTTP 401 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy."
+    },
+    {
+      "title": "Security headers absent on /createdb",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/createdb",
+      "description": "A GET to http://127.0.0.1:5055/createdb returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy."
+    },
+    {
+      "title": "Security headers absent on /books/v1/{book_title}",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/books/v1/{book_title}",
+      "description": "A GET to http://127.0.0.1:5055/books/v1/1 returned HTTP 401 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy."
+    },
+    {
+      "title": "Security headers absent on /books/v1",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/books/v1",
+      "description": "A GET to http://127.0.0.1:5055/books/v1 returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy."
+    },
+    {
+      "title": "Security headers absent on /books/v1",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/books/v1",
+      "description": "A GET to http://127.0.0.1:5055/books/v1 returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy."
+    },
+    {
+      "title": "Security headers absent on /",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:5055/",
+      "description": "A GET to http://127.0.0.1:5055/ returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-policy."
+    }
+  ],
+  "bola": {
+    "target": "http://127.0.0.1:5055",
+    "verdicts": [
+      {
+        "verdict": "confirmed",
+        "reason": "the second account received the same body the owner receives",
+        "url": "http://127.0.0.1:5055/books/v1/vayavya-book-ba325c",
+        "owner": {
+          "label": "a",
+          "status": 200
+        },
+        "other": {
+          "label": "b",
+          "status": 200
+        },
+        "owner_body_hash": "bf1e7da66ef2d52b",
+        "other_body_hash": "bf1e7da66ef2d52b"
+      }
+    ],
+    "identities": [
+      {
+        "label": "a",
+        "user_id": "",
+        "email": "bench_a_ba325c@lab.test",
+        "tenant": "",
+        "roles": [],
+        "owned": [],
+        "captured_at": "2026-12-16T22:06:10Z",
+        "source": "profile"
+      },
+      {
+        "label": "b",
+        "user_id": "",
+        "email": "bench_b_ba325c@lab.test",
+        "tenant": "",
+        "roles": [],
+        "owned": [],
+        "captured_at": "2026-12-16T22:06:10Z",
+        "source": "profile"
+      }
+    ]
+  }
+}

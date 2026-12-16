@@ -129,6 +129,15 @@ TEST_PATCHES: dict[str, list[tuple[str, str]]] = {
     # The generator string became "vayavya 0.1"; the product name is what the
     # test means to pin, not the package path.
     "test_report.py": [('startswith("vayavya.core")', 'startswith("vayavya")')],
+    # `mktemp()` returned a path in the repository root, so every full test run
+    # left an audit log behind and polluted the working tree (and one commit).
+    # `mkstemp()` creates it under the OS temp directory instead.
+    "test_loop.py": [
+        (
+            '__import__("tempfile").mktemp(suffix=".jsonl")',
+            '__import__("tempfile").mkstemp(suffix=".jsonl")[1]',
+        )
+    ],
 }
 
 #: Tests that inspect files this project does not vendor (`cli.py`, `server/`).

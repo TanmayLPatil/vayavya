@@ -1,0 +1,104 @@
+{
+  "target": "http://127.0.0.1:8765",
+  "report": {
+    "endpoints": 11,
+    "cells": 91,
+    "confirmed": 9,
+    "dead": 61,
+    "partial": 0,
+    "skipped": 21,
+    "blocked": 0,
+    "findings": 9,
+    "requests": 58,
+    "waited_seconds": 0.0,
+    "deterministic_pending": 0
+  },
+  "elapsed_s": 0.9,
+  "endpoints_imported": 11,
+  "findings": [
+    {
+      "title": "SQL injection via `email` on /lab/critical/sqli",
+      "severity": "critical",
+      "class": "sqli",
+      "target": "http://127.0.0.1:8765/lab/critical/sqli",
+      "description": "Requesting http://127.0.0.1:8765/lab/critical/sqli?email=%27 returned a database error (sqlite)."
+    },
+    {
+      "title": "Reflected XSS via `q` on /lab/high/xss",
+      "severity": "high",
+      "class": "xss",
+      "target": "http://127.0.0.1:8765/lab/high/xss",
+      "description": "A GET to http://127.0.0.1:8765/lab/high/xss?q=%3Cvayavya-xss-0%3E returned the marker unencoded in the HTML response."
+    },
+    {
+      "title": "Server-side template injection via `template` on /lab/high/ssti",
+      "severity": "high",
+      "class": "ssti",
+      "target": "http://127.0.0.1:8765/lab/high/ssti",
+      "description": "Requesting http://127.0.0.1:8765/lab/high/ssti?template=vayavya%7B%7B7%2A7%7D%7D evaluated the arithmetic marker to vayavya49."
+    },
+    {
+      "title": "Path traversal via `file` on /lab/high/lfi",
+      "severity": "high",
+      "class": "lfi",
+      "target": "http://127.0.0.1:8765/lab/high/lfi",
+      "description": "Requesting http://127.0.0.1:8765/lab/high/lfi?file=..%2F..%2F..%2F..%2Fetc%2Fpasswd returned a file-read signature (root:x:0:0)."
+    },
+    {
+      "title": "Open redirect via `next` on /lab/medium/redirect",
+      "severity": "medium",
+      "class": "redirect",
+      "target": "http://127.0.0.1:8765/lab/medium/redirect",
+      "description": "Requesting http://127.0.0.1:8765/lab/medium/redirect?next=https%3A%2F%2Fvayavya-probe.example%2Fredirect returned HTTP 302 with Location: https://vayavya-probe.example/redirect \u2014 the parameter supplie"
+    },
+    {
+      "title": "Host header injection on /lab/medium/hostheader",
+      "severity": "medium",
+      "class": "hostheader",
+      "target": "http://127.0.0.1:8765/lab/medium/hostheader",
+      "description": "Sending Host: vayavya-probe.example produced Location: http://vayavya-probe.example/login."
+    },
+    {
+      "title": "Permissive CORS on /lab/medium/cors",
+      "severity": "medium",
+      "class": "cors",
+      "target": "http://127.0.0.1:8765/lab/medium/cors",
+      "description": "The endpoint reflected the arbitrary Origin https://vayavya-probe.example in Access-Control-Allow-Origin."
+    },
+    {
+      "title": "Cookie session missing Secure, HttpOnly, SameSite",
+      "severity": "low",
+      "class": "cookies",
+      "target": "http://127.0.0.1:8765/lab/low/cookie",
+      "description": "http://127.0.0.1:8765/lab/low/cookie set cookie `session` without Secure, HttpOnly, SameSite."
+    },
+    {
+      "title": "Security headers absent on /lab/info/headers",
+      "severity": "info",
+      "class": "headers",
+      "target": "http://127.0.0.1:8765/lab/info/headers",
+      "description": "A GET to http://127.0.0.1:8765/lab/info/headers returned HTTP 200 without the following headers: strict-transport-security, content-security-policy, x-frame-options, x-content-type-options, referrer-p"
+    }
+  ],
+  "stats": {
+    "expected": 9,
+    "detected": 9,
+    "missed": [],
+    "false_positives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "severity_matches": 9,
+    "true_positive_ids": [
+      "G-CRIT-1",
+      "G-HIGH-1",
+      "G-HIGH-3",
+      "G-HIGH-2",
+      "G-MED-1",
+      "G-MED-3",
+      "G-MED-2",
+      "G-LOW-1",
+      "G-INFO-1"
+    ]
+  }
+}

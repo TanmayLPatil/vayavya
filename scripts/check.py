@@ -66,9 +66,14 @@ def main() -> int:
     failures: list[str] = []
 
     def tool_path(name: str) -> Path | None:
+        for venv_root in (REPO / ".venv", REPO.parent / ".venv"):
+            for candidate in (
+                venv_root / "Scripts" / f"{name}.exe",
+                venv_root / "bin" / name,
+            ):
+                if candidate.exists():
+                    return candidate
         for candidate in (
-            REPO / ".venv" / "Scripts" / f"{name}.exe",
-            REPO / ".venv" / "bin" / name,
             Path(sys.executable).parent / f"{name}.exe",
             Path(sys.executable).parent / name,
         ):
@@ -76,8 +81,27 @@ def main() -> int:
                 return candidate
         return None
 
+    def project_python() -> str:
+        """Prefer a project venv over whichever Python invoked this script.
+
+        A user who runs `python scripts/check.py` from the system interpreter should
+        not have to remember to activate .venv first; the gate is supposed to be one
+        command, not a setup ritual. Both the repo's own .venv and a shared
+        workspace-level .venv (where this checkout lives) are accepted.
+        """
+        for venv_root in (REPO / ".venv", REPO.parent / ".venv"):
+            for candidate in (
+                venv_root / "Scripts" / "python.exe",
+                venv_root / "bin" / "python",
+            ):
+                if candidate.exists():
+                    return str(candidate)
+        return sys.executable
+
+    python = project_python()
+
     if run_vendor:
-        if not _run("vendor", [sys.executable, str(REPO / "scripts" / "vendor_core.py"), "--check"]):
+        if not _run("vendor", [python, str(REPO / "scripts" / "vendor_core.py"), "--check"]):
             failures.append("vendor")
 
     if run_lint:
@@ -97,7 +121,7 @@ def main() -> int:
             _safe_print("\n=== types ===\nSKIP  mypy not installed (pip install mypy)")
 
     if run_tests:
-        if not _run("tests", [sys.executable, "-m", "pytest", "tests", "-q"], env=env):
+        if not _run("tests", [python, "-m", "pytest", "tests", "-q"], env=env):
             failures.append("tests")
 
     _safe_print("")

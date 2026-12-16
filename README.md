@@ -4,13 +4,15 @@ A bug-bounty engine that runs a programme from brief to submission-ready report,
 and is deliberately independent of both the model and the harness driving it.
 
 
-**Status: v0.1 - the deterministic pipeline and the agent tier are built; the browser
- transport and any live validation are not.** 527 tests, ruff and
-**Status: v0.1 — the deterministic pipeline and the agent tier are built; the browser
-transport and any live validation are not.** 531 test	s, ruff and
-mypy clean, vendored core verified unmodified. Nothing runs without an attested
-scope; every finding carries evidence that resolves in the request ledger; and a
-phase cannot claim completion while coverage cells are open.
+**Status: v0.1 — the deterministic pipeline and the agent tier are built; the
+browser transport and external live validation remain.** 538 tests, ruff and mypy
+clean, vendored core verified unmodified. Nothing runs without an attested scope;
+every finding carries evidence that resolves in the request ledger; and a phase
+cannot claim completion while coverage cells are open.
+
+**Measured locally:** 9/9 graded findings across info→critical with 0 false
+positives, and SQLi + debug exposure + BOLA on the proven VAmPI lab — see
+[`labs/README.md`](labs/README.md).
 
 ---
 
@@ -181,25 +183,33 @@ python scripts/check.py          # ruff + mypy + vendored-core check + pytest
 CI runs that same command on Linux and Windows, Python 3.11 and 3.12, so a green
 pull request and a green laptop cannot mean different things.
 
+## Benchmarks
+
+Two local harnesses, chosen so a result is meaningful rather than self-congratulatory:
+
+| Target | What it is | Result (2026-12-17) |
+|---|---|---|
+| Graded lab (`labs/graded/`) | our five-tier fixture (info→critical) with ground truth | **9/9 found, 0 false positives**, precision/recall 1.0, 58 requests |
+| VAmPI (`erev0s/VAmPI`, OWASP API Top 10) | proven local Flask API lab, `vulnerable=1` | 2 SQLi findings (GET + DELETE), debug endpoint, 14 header findings; BOLA confirmed with two accounts |
+| VAmPI `vulnerable=0` control | same lab with the switch off | 0 SQLi findings, BOLA `dead`; only debug + header findings remain (true positives) |
+
+```bash
+python scripts/benchmark_lab.py graded
+# VAmPI: see labs/README.md for running it locally, then:
+python scripts/benchmark_lab.py vampi
+```
+
+A lab you wrote to be found is an easy 100%; the VAmPI run is the external check.
+Details, survey of other free labs (BB Arena CTF, Juice Shop, DVWA, WebGoat,
+PortSwigger Academy, VulnHub, OWASP VWAD) and known gaps are in
+[`labs/README.md`](labs/README.md).
+
 ## Licence
 
-All rights reserved by default - see [LICENSE](LICENSE), which also explains how to
-switch to MIT if you publish this publicly. [NOTICE.md](NOTICE.md) records the
-third-party material and its terms.
+MIT - see [LICENSE](LICENSE). [NOTICE.md](NOTICE.md) records the vendored core and
+third-party material.
 
 ## Provenance
 
-See [NOTICE.md](NOTICE.md). The vendored core is recorded file-by-file with hashes
-in `src/vayavya/core/VENDORED.md`; the upstream prompt corpus (MIT) is adapted with
-recorded in [NOTICE.md](NOTICE.md). The upstream repository is not redistributed here.
-
-## Licence
-
-MIT - see [LICENSE](LICENSE). The vendored core, the upstream prompt corpus and the
-Third-party technique material is credited in [NOTICE.md](NOTICE.md).
-
-## Authorised use only
-
-Vayavya is for programmes you are enrolled in, engagements with a signed scope, or
-systems you own. Scope is enforced in code, but authorisation is still your
-responsibility: see [SECURITY.md](SECURITY.md).
+See [NOTICE.md](NOTICE.md). The vendored core is recorded file-by-file with hashes in
+`src/vayavya/core/VENDORED.md`; the upstream prompt corpus (MIT) is credited there.

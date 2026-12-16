@@ -1,4 +1,4 @@
-﻿"""Vulnerability class catalogue and applicability rules.
+"""Vulnerability class catalogue and applicability rules.
 
 The coverage engine's central claim is that "100 % of the matrix was tested" is a
 *computed* fact. That requires the matrix to be derived rather than asserted, which
@@ -73,7 +73,7 @@ CLASSES: tuple[VulnClass, ...] = (
               deterministic=False),
     VulnClass("openapi", "Exposed API documentation", severity_hint="low", deterministic=False),
     VulnClass("debugpage", "Exposed debug or admin surface", severity_hint="medium",
-              deterministic=False),
+              deterministic=True),
     # -- injection (checker + judgement) ---------------------------------- #
     VulnClass("xss", "Reflected or stored cross-site scripting", needs_params=True,
               severity_hint="high", deterministic=True),

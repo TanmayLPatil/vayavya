@@ -21,9 +21,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Callable, Coroutine
-from urllib.parse import urlencode, urlparse, urlunparse
+from urllib.parse import quote, urlencode, urlparse, urlunparse
+import re
 
 from ..capabilities.http import Probe, ProbeResponse
+
+PATH_PARAM = re.compile(r"\{([A-Za-z0-9_.-]+)\}")
+
+
+def sample_url(url: str, samples: dict[str, str] | None = None) -> str:
+    """Fill path template parameters with a concrete sample for a baseline request."""
+    def replace(match: re.Match[str]) -> str:
+        value = (samples or {}).get(match.group(1), "1")
+        return quote(str(value), safe="")
+
+    return PATH_PARAM.sub(replace, url)
 
 #: Headers whose absence is worth recording on any web endpoint.
 SECURITY_HEADERS = {
@@ -106,7 +118,7 @@ async def check_cors(
     probe: Probe, endpoint: dict[str, Any], baseline: ProbeResponse
 ) -> CheckOutcome:
     response = await probe.request(
-        endpoint["url"], headers={"Origin": CORS_PROBE_ORIGIN}, note="cors-probe"
+        _baseline_url(endpoint), headers={"Origin": CORS_PROBE_ORIGIN}, note="cors-probe"
     )
     if not response.ok:
         return CheckOutcome.blocked(response.error or "CORS probe failed")
@@ -203,7 +215,7 @@ async def check_redirect(
 
     tried = []
     for name in params[:8]:
-        target = _with_param(endpoint["url"], name, REDIRECT_PROBE_URL)
+        target = _endpoint_target(endpoint, name, REDIRECT_PROBE_URL)
         response = await probe.request(target, note=f"redirect-probe:{name}")
         tried.append(name)
         if not response.ok:
@@ -243,7 +255,7 @@ async def check_hostheader(
     probe: Probe, endpoint: dict[str, Any], baseline: ProbeResponse
 ) -> CheckOutcome:
     response = await probe.request(
-        endpoint["url"], headers={"Host": HOSTHEADER_PROBE}, note="hostheader-probe"
+        _baseline_url(endpoint), headers={"Host": HOSTHEADER_PROBE}, note="hostheader-probe"
     )
     if not response.ok:
         return CheckOutcome.blocked(response.error or "Host header probe failed")
@@ -295,6 +307,218 @@ async def check_tls(
     return CheckOutcome.skipped("TLS inspection not implemented in this build")
 
 
+def _with_param(
+    url: str, name: str, value: str, samples: dict[str, str] | None = None
+) -> str:
+    parsed = urlparse(url)
+    if "{" + name + "}" in parsed.path:
+        encoded = quote(str(value), safe="")
+        path = parsed.path.replace("{" + name + "}", encoded)
+        path = PATH_PARAM.sub(
+            lambda m: quote(str((samples or {}).get(m.group(1), "1")), safe=""), path
+        )
+        return urlunparse(parsed._replace(path=path))
+    path = sample_url(parsed.path, samples)
+    query = parse_query(parsed.query)
+    query[name] = value
+    return urlunparse(parsed._replace(path=path, query=urlencode(query)))
+
+
+def _endpoint_target(
+    endpoint: dict[str, Any], name: str, value: str
+) -> str:
+    return _with_param(endpoint["url"], name, value, endpoint.get("path_samples"))
+
+
+def _baseline_url(endpoint: dict[str, Any]) -> str:
+    return sample_url(endpoint["url"], endpoint.get("path_samples"))
+
+
+async def check_xss(
+    probe: Probe, endpoint: dict[str, Any], baseline: ProbeResponse
+) -> CheckOutcome:
+    params = endpoint.get("params") or []
+    if not params:
+        return CheckOutcome.skipped("no parameters to inject into")
+    tried: list[str] = []
+    for index, name in enumerate(params[:8]):
+        marker = f"<vayavya-xss-{index}>"
+        target = _endpoint_target(endpoint, name, marker)
+        response = await probe.request(target, note=f"xss-probe:{name}")
+        tried.append(name)
+        if not response.ok:
+            continue
+        content_type = response.header("content-type").lower()
+        if marker in response.text and (
+            "html" in content_type or "<html" in response.text.lower() or "<body" in response.text.lower()
+        ):
+            return CheckOutcome(
+                "confirmed",
+                f"parameter {name} reflected the marker unencoded",
+                finding={
+                    "title": f"Reflected XSS via `{name}` on {endpoint['path_shape']}",
+                    "severity": "high",
+                    "confidence": "high",
+                    "description": f"A GET to {target} returned the marker unencoded in the HTML response.",
+                    "impact": "A crafted link can execute script in a victim's origin.",
+                    "remediation": "Encode output for HTML context and tighten CSP.",
+                    "tags": ["xss", name],
+                },
+                evidence=response.url,
+            )
+    return CheckOutcome.dead(f"no unencoded reflection via {', '.join(tried) or 'parameters'}")
+
+
+SQLI_SIGNATURES = (
+    "sql syntax",
+    "sqlite",
+    "sqlalchemy",
+    "unrecognized token",
+    "syntax error",
+    "ora-",
+    "mysql",
+    "postgresql",
+    "sqlstate",
+    "quoted string not properly terminated",
+)
+
+
+async def check_sqli(
+    probe: Probe, endpoint: dict[str, Any], baseline: ProbeResponse
+) -> CheckOutcome:
+    params = endpoint.get("params") or []
+    if not params:
+        return CheckOutcome.skipped("no parameters to inject into")
+    baseline_text = baseline.text.lower()
+    for name in params[:8]:
+        target = _endpoint_target(endpoint, name, "'")
+        response = await probe.request(target, note=f"sqli-probe:{name}")
+        if not response.ok:
+            continue
+        text = response.text.lower()
+        hit = next(
+            (sig for sig in SQLI_SIGNATURES if sig in text and sig not in baseline_text),
+            "",
+        )
+        if hit:
+            return CheckOutcome(
+                "confirmed",
+                f"SQL error signature {hit!r} after injecting a quote into {name}",
+                finding={
+                    "title": f"SQL injection via `{name}` on {endpoint['path_shape']}",
+                    "severity": "critical",
+                    "confidence": "high",
+                    "description": f"Requesting {target} returned a database error ({hit}).",
+                    "impact": "An attacker can alter queries and likely read or modify database contents.",
+                    "remediation": "Use parameterised queries; never interpolate user input into SQL.",
+                    "tags": ["sqli", name],
+                },
+                evidence=response.url,
+            )
+    return CheckOutcome.dead("no SQL error signature from quote injection")
+
+
+LFI_SIGNATURES = ("root:x:0:0", "root:*:0:0", "[fonts]", "[extensions]")
+
+
+async def check_lfi(
+    probe: Probe, endpoint: dict[str, Any], baseline: ProbeResponse
+) -> CheckOutcome:
+    params = endpoint.get("params") or []
+    if not params:
+        return CheckOutcome.skipped("no parameters to inject into")
+    for name in params[:8]:
+        target = _endpoint_target(endpoint, name, "../../../../etc/passwd")
+        response = await probe.request(target, note=f"lfi-probe:{name}")
+        if not response.ok:
+            continue
+        text = response.text.lower()
+        hit = next((sig for sig in LFI_SIGNATURES if sig in text), "")
+        if hit:
+            return CheckOutcome(
+                "confirmed",
+                f"path traversal returned {hit!r} via {name}",
+                finding={
+                    "title": f"Path traversal via `{name}` on {endpoint['path_shape']}",
+                    "severity": "high",
+                    "confidence": "high",
+                    "description": f"Requesting {target} returned a file-read signature ({hit}).",
+                    "impact": "An attacker can read files outside the intended directory.",
+                    "remediation": "Normalise and allowlist paths; never concatenate user input into file paths.",
+                    "tags": ["lfi", name],
+                },
+                evidence=response.url,
+            )
+    return CheckOutcome.dead("no file-read signature from traversal probes")
+
+
+SSTI_MARKER = "vayavya{{7*7}}"
+SSTI_RESULT = "vayavya49"
+
+
+async def check_ssti(
+    probe: Probe, endpoint: dict[str, Any], baseline: ProbeResponse
+) -> CheckOutcome:
+    params = endpoint.get("params") or []
+    if not params:
+        return CheckOutcome.skipped("no parameters to inject into")
+    for name in params[:8]:
+        target = _endpoint_target(endpoint, name, SSTI_MARKER)
+        response = await probe.request(target, note=f"ssti-probe:{name}")
+        if not response.ok:
+            continue
+        if SSTI_RESULT in response.text:
+            return CheckOutcome(
+                "confirmed",
+                f"template expression evaluated via {name}",
+                finding={
+                    "title": f"Server-side template injection via `{name}` on {endpoint['path_shape']}",
+                    "severity": "high",
+                    "confidence": "high",
+                    "description": f"Requesting {target} evaluated the arithmetic marker to {SSTI_RESULT}.",
+                    "impact": "An attacker can execute template logic server-side, often leading to code execution.",
+                    "remediation": "Do not render user input as a template; use safe string interpolation.",
+                    "tags": ["ssti", name],
+                },
+                evidence=response.url,
+            )
+    return CheckOutcome.dead("template marker was not evaluated")
+
+
+DEBUG_PATHS = ("debug", "phpinfo", "actuator", "server-status")
+
+
+async def check_debugpage(
+    probe: Probe, endpoint: dict[str, Any], baseline: ProbeResponse
+) -> CheckOutcome:
+    path = endpoint["path_shape"].lower()
+    if not any(marker in path for marker in DEBUG_PATHS) or baseline.status != 200:
+        return CheckOutcome.dead("no debug-path signature")
+    body = baseline.text.lower()
+    if any(marker in body for marker in ('"password"', "'password'", '"secret"', "traceback")):
+        return CheckOutcome(
+            "confirmed",
+            "debug path returned sensitive fields",
+            finding={
+                "title": f"Debug endpoint exposes sensitive data on {endpoint['path_shape']}",
+                "severity": "medium",
+                "confidence": "confirmed",
+                "description": f"A GET to {baseline.url} returned 200 with password/secret/traceback fields.",
+                "impact": "Sensitive user data or internals are readable without authentication.",
+                "remediation": "Disable debug endpoints in production and remove credentials from debug output.",
+                "tags": ["debugpage"],
+            },
+            evidence=baseline.url,
+        )
+    return CheckOutcome.dead("debug path did not return sensitive fields")
+
+
+def parse_query(raw: str) -> dict[str, str]:
+    from urllib.parse import parse_qsl
+
+    return dict(parse_qsl(raw, keep_blank_values=True))
+
+
 #: class id -> checker. The sweep refuses to close a deterministic cell with no
 #: entry here, so the catalogue and the sweep cannot drift apart silently.
 CHECKS: dict[str, CheckFn] = {
@@ -304,17 +528,9 @@ CHECKS: dict[str, CheckFn] = {
     "redirect": check_redirect,
     "hostheader": check_hostheader,
     "tls": check_tls,
+    "xss": check_xss,
+    "sqli": check_sqli,
+    "lfi": check_lfi,
+    "ssti": check_ssti,
+    "debugpage": check_debugpage,
 }
-
-
-def _with_param(url: str, name: str, value: str) -> str:
-    parsed = urlparse(url)
-    query = parse_query(parsed.query)
-    query[name] = value
-    return urlunparse(parsed._replace(query=urlencode(query)))
-
-
-def parse_query(raw: str) -> dict[str, str]:
-    from urllib.parse import parse_qsl
-
-    return dict(parse_qsl(raw, keep_blank_values=True))

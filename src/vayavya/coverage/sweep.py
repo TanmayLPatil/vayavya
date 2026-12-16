@@ -28,7 +28,7 @@ from ..capabilities.http import Probe, summarise
 from ..capabilities.ratelimit import RateLimiter, limiter_for
 from ..core.system.models import Campaign, Confidence, Evidence, Finding
 from ..core.system.store import FindingsStore
-from .checks import CHECKS, CheckOutcome
+from .checks import CHECKS, CheckOutcome, sample_url
 from .classes import get as get_class
 from .ledger import Ledger
 
@@ -88,6 +88,7 @@ class Sweep:
         campaign_id: str = "",
         campaign_name: str = "",
         limiter: RateLimiter | None = None,
+        path_samples: dict[str, str] | None = None,
     ) -> None:
         self.workspace = workspace
         self.ledger = ledger
@@ -96,6 +97,10 @@ class Sweep:
         self.campaign_id = campaign_id
         self.campaign_name = campaign_name or campaign_id
         self.limiter = limiter or limiter_for(scope)
+        self.path_samples = path_samples or {}
+        #: One finding per (class, method, path shape). The same weakness reached
+        #: through a second HTTP method is a separate finding, not a duplicate.
+        self._seen_findings: set[tuple[str, str, str]] = set()
 
     # -- campaign binding -------------------------------------------------- #
 
@@ -162,7 +167,10 @@ class Sweep:
                 endpoint = endpoints.get(endpoint_id)
                 if endpoint is None:
                     continue
-                baseline = await probe.request(endpoint["url"], note="baseline")
+                endpoint = {**endpoint, "path_samples": self.path_samples}
+                baseline = await probe.request(
+                    sample_url(endpoint["url"], self.path_samples), note="baseline"
+                )
                 if not baseline.ok:
                     reason = baseline.error or "baseline request failed"
                     for cell in cells:
@@ -210,6 +218,12 @@ class Sweep:
         baseline: Any,
     ) -> bool:
         payload = outcome.finding or {}
+        # Method is part of the finding's identity: a GET and a DELETE on the same
+        # path can enforce different access control (BAC), so collapsing them would
+        # hide a real bug. Dedupe only the same class on the same method and shape.
+        dedupe_key = (vuln_class, str(endpoint["method"]).upper(), str(endpoint["path_shape"]))
+        if dedupe_key in self._seen_findings:
+            return False
         try:
             finding = Finding.create(
                 campaign_id=self.campaign_id,
@@ -265,6 +279,7 @@ class Sweep:
                 },
             )
             return False
+        self._seen_findings.add(dedupe_key)
         return True
 
 

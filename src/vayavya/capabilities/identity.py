@@ -150,6 +150,14 @@ def extract_identity(
         return Identity(label=label)
 
     document = payload if isinstance(payload, dict) else (payload[0] if payload else {})
+    # Real APIs commonly wrap the profile in an envelope. Unwrap the usual suspects
+    # before giving up on identity capture.
+    if isinstance(document, dict) and not any(key in document for key in ID_FIELDS + EMAIL_FIELDS):
+        for wrapper in ("data", "user", "result", "profile"):
+            inner = document.get(wrapper)
+            if isinstance(inner, dict):
+                document = inner
+                break
 
     def pick(names: tuple[str, ...]) -> str:
         mapping_local = mapping or {}

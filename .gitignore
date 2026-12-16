@@ -24,4 +24,6 @@ methodology/frames/
 # Local scratch
 .tmp/
 .pytest-tmp/
+# Generated audit logs from a test fallback; never committed.
+/tmp*.jsonl
 

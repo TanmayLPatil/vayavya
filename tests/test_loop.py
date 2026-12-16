@@ -106,7 +106,7 @@ def make_loop(
     scope = scope if scope is not None else Scope(allow_shell=True)
     policy = PolicyEngine.default(scope=scope)
     audit = AuditLog(tmp_path / "audit.jsonl") if tmp_path else AuditLog(
-        __import__("tempfile").mktemp(suffix=".jsonl")
+        __import__("tempfile").mkstemp(suffix=".jsonl")[1]
     )
     return AgentLoop(
         provider=provider,

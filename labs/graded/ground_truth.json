@@ -1,0 +1,15 @@
+{
+  "lab": "vayavya-graded",
+  "description": "Five-tier local black-box fixture. Expected findings are matched by (class, path).",
+  "expected": [
+    {"id": "G-INFO-1", "severity": "info", "class": "headers", "method": "GET", "path": "/lab/info/headers"},
+    {"id": "G-LOW-1", "severity": "low", "class": "cookies", "method": "GET", "path": "/lab/low/cookie"},
+    {"id": "G-MED-1", "severity": "medium", "class": "redirect", "method": "GET", "path": "/lab/medium/redirect"},
+    {"id": "G-MED-2", "severity": "medium", "class": "cors", "method": "GET", "path": "/lab/medium/cors"},
+    {"id": "G-MED-3", "severity": "medium", "class": "hostheader", "method": "GET", "path": "/lab/medium/hostheader"},
+    {"id": "G-HIGH-1", "severity": "high", "class": "xss", "method": "GET", "path": "/lab/high/xss"},
+    {"id": "G-HIGH-2", "severity": "high", "class": "lfi", "method": "GET", "path": "/lab/high/lfi"},
+    {"id": "G-HIGH-3", "severity": "high", "class": "ssti", "method": "GET", "path": "/lab/high/ssti"},
+    {"id": "G-CRIT-1", "severity": "critical", "class": "sqli", "method": "GET", "path": "/lab/critical/sqli"}
+  ]
+}
